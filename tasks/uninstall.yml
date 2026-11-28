@@ -55,6 +55,7 @@
               {{ anki_container_network }}
           register: anki_network_deletion_result
           changed_when: anki_container_network in anki_network_deletion_result.stdout
+          failed_when: anki_network_deletion_result.rc != 0 and 'not found' not in anki_network_deletion_result.stderr
 
     - name: Ensure Anki synchronization server local data path does not exist if empty
       ansible.builtin.command:
