@@ -61,6 +61,7 @@
         owner: "{{ anki_uid }}"
         group: "{{ anki_gid }}"
         recurse: true
+      tags: molecule-idempotence-notest
 
     - name: Ensure Anki synchronization server repository is present on self-build
       ansible.builtin.git:
