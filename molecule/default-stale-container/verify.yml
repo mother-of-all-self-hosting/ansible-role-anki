@@ -48,7 +48,7 @@
         tasks_from: install
         public: true
 
-    - name: Assert that a Anki synchronization server restart is considered necessary
+    - name: Assert that an Anki synchronization server restart is considered necessary
       ansible.builtin.assert:
         that: anki_restart_necessary | bool
         fail_msg: "A Anki synchronization server restart is not considered necessary, even though its configuration changed"
@@ -59,7 +59,7 @@
         tasks_from: install
         public: true
 
-    - name: Assert that a Anki synchronization server restart is still considered necessary
+    - name: Assert that an Anki synchronization server restart is still considered necessary
       ansible.builtin.assert:
         that:
           - anki_restart_necessary | bool
@@ -76,7 +76,7 @@
         apply:
           check_mode: true
 
-    - name: Assert that a Anki synchronization server restart is still considered necessary in check mode
+    - name: Assert that an Anki synchronization server restart is still considered necessary in check mode
       ansible.builtin.assert:
         that:
           - anki_restart_necessary | bool
@@ -115,7 +115,7 @@
         tasks_from: install
         public: true
 
-    - name: Assert that a Anki synchronization server restart is no longer considered necessary
+    - name: Assert that an Anki synchronization server restart is no longer considered necessary
       ansible.builtin.assert:
         that:
           - not anki_container_stale | bool
