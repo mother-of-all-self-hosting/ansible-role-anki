@@ -29,6 +29,8 @@ anki_container_data_path: /data
 # renovate: datasource=docker depName=ghcr.io/luckyturtledev/anki versioning=loose
 anki_version: "26.09.4"
 
+anki_architecture: amd64
+
 anki_uid: ""
 anki_gid: ""
 

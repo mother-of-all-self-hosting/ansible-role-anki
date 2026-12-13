@@ -25,6 +25,13 @@
     - anki_environment_variables_username
     - anki_environment_variables_password
 
+- name: Fail if Anki synchronization server architecture is not supported
+  ansible.builtin.fail:
+    msg: >-
+      Your configuration specifies a CPU architecture (`{{ anki_architecture }}`) which is not currently supported.
+      This Anki synchronization server role also does not support self-building yet, so it's not possible to make use of it.
+  when: "anki_architecture not in ['amd64', 'arm64']"
+
 # The image built from `docs/syncserver/Dockerfile` in the Anki repository is
 # not a drop-in replacement for the pre-built one this role defaults to. Its
 # entrypoint starts as `root`, creates a group and a user, chowns the data
