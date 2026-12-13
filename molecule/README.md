@@ -43,7 +43,7 @@ pip3 install -r ./molecule/requirements.txt
 
 ## Scenarios
 
-There are two testing scenarios available.
+Currently these testing scenarios are available:
 
 ### `default`
 
@@ -56,6 +56,10 @@ The server answers `GET /health` with 200 and an empty body however it is config
 - the container listens on `anki_container_http_port` rather than on the server's own default, so the probe reaching it at all proves the role's environment file reached the process
 - the container mounts both the data directory and the volume configured via `anki_container_additional_volumes_custom`
 - the container was created from the image tag `anki_version` pins (read out of `defaults/main.yml`, so that it cannot go stale)
+
+### `default-stale-container`
+
+Tests that Anki synchronization server is still considered to need a restart when its configuration changed, but the service was not restarted afterwards (e.g. because a previous run failed midway).
 
 ### `upgrade`
 

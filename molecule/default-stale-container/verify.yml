@@ -1,0 +1,126 @@
+# SPDX-FileCopyrightText: 2026 Slavi Pantaleev
+# SPDX-FileCopyrightText: 2026 Suguru Hirahara
+#
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+---
+- name: Run the default scenario's Anki synchronization server verification before making changes
+  ansible.builtin.import_playbook: ../default/verify.yml
+
+# A container's configuration (environment variables, labels, etc.) is frozen at creation time.
+#
+# This scenario emulates a run which changed Anki synchronization server 's configuration,
+# but did not get to restart the service (e.g. because it failed midway).
+#
+# It then verifies that:
+# - subsequent runs still consider a restart necessary, even though the configuration files no longer change
+# - running in check mode works and does not restart anything
+# - once the service manager restarts the service, the container is no longer considered stale
+- name: Verify Anki synchronization server recovers from a stale container
+  hosts: all
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Retrieve the original Anki synchronization server container ID
+      ansible.builtin.command:
+        cmd: docker inspect --type=container --format={{ '{{' }}.Id{{ '}}' }} anki
+      register: anki_original_container_id
+      changed_when: false
+
+    - name: Change the Anki synchronization server configuration
+      ansible.builtin.set_fact:
+        anki_environment_variables_tz: Europe/Sofia
+
+    - name: Apply the changed configuration without restarting Anki synchronization server
+      ansible.builtin.include_role:
+        name: "{{ role_name }}"
+        public: true
+      loop:
+        - com.devture.ansible.role.playbook_help
+        - com.devture.ansible.role.systemd_docker_base
+      loop_control:
+        loop_var: role_name
+
+    - name: Install Anki synchronization server with the changed configuration
+      ansible.builtin.include_role:
+        name: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | basename }}"
+        tasks_from: install
+        public: true
+
+    - name: Assert that a Anki synchronization server restart is considered necessary
+      ansible.builtin.assert:
+        that: anki_restart_necessary | bool
+        fail_msg: "A Anki synchronization server restart is not considered necessary, even though its configuration changed"
+
+    - name: Install Anki synchronization server again, without any configuration changes
+      ansible.builtin.include_role:
+        name: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | basename }}"
+        tasks_from: install
+        public: true
+
+    - name: Assert that a Anki synchronization server restart is still considered necessary
+      ansible.builtin.assert:
+        that:
+          - anki_restart_necessary | bool
+          - anki_container_stale | bool
+        fail_msg: >-
+          A Anki synchronization server restart is no longer considered necessary,
+          even though the running container was created from an older configuration
+
+    - name: Install Anki synchronization server again, in check mode
+      ansible.builtin.include_role:
+        name: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | basename }}"
+        tasks_from: install
+        public: true
+        apply:
+          check_mode: true
+
+    - name: Assert that a Anki synchronization server restart is still considered necessary in check mode
+      ansible.builtin.assert:
+        that:
+          - anki_restart_necessary | bool
+          - anki_container_stale | bool
+        fail_msg: "A Anki synchronization server restart is not considered necessary in check mode, even though the running container is stale"
+
+    - name: Assert that the original Anki synchronization server container is still running
+      ansible.builtin.command:
+        cmd: docker inspect --type=container --format={{ '{{' }}.Id{{ '}}' }} anki
+      register: anki_container_id
+      changed_when: false
+      failed_when: anki_container_id.stdout != anki_original_container_id.stdout
+
+    # Emulates the service manager, which restarts services that are considered to need a restart.
+    - name: Restart Anki synchronization server , because a restart is considered necessary
+      ansible.builtin.systemd_service:
+        name: anki.service
+        state: restarted
+        daemon_reload: true
+      when: anki_restart_necessary | bool
+
+    - name: Retrieve the new Anki synchronization server container ID
+      ansible.builtin.command:
+        cmd: docker inspect --type=container --format={{ '{{' }}.Id{{ '}}' }} anki
+      register: anki_new_container_id
+      changed_when: false
+
+    - name: Assert that Anki synchronization server was restarted
+      ansible.builtin.assert:
+        that: anki_new_container_id.stdout != anki_original_container_id.stdout
+        fail_msg: "The Anki synchronization server container was not recreated"
+
+    - name: Install Anki synchronization server again, after the restart
+      ansible.builtin.include_role:
+        name: "{{ lookup('env', 'MOLECULE_PROJECT_DIRECTORY') | basename }}"
+        tasks_from: install
+        public: true
+
+    - name: Assert that a Anki synchronization server restart is no longer considered necessary
+      ansible.builtin.assert:
+        that:
+          - not anki_container_stale | bool
+          - not anki_restart_necessary | bool
+        fail_msg: "A Anki synchronization server restart is considered necessary, even though the running container is up to date"
+
+- name: Run the default scenario's Anki synchronization server verification after the restart
+  ansible.builtin.import_playbook: ../default/verify.yml
