@@ -39,14 +39,11 @@ jobs:
 
     strategy:
       matrix:
-        # The `upgrade` scenario is about container images and the collections
-        # they leave on disk rather than about the host distribution, so one
-        # distribution is enough for it.
-        include:
-          - scenario: default
-            distro: ubuntu2604
-          - scenario: upgrade
-            distro: ubuntu2604
+        distro:
+          - ubuntu2604
+        scenario:
+          - default
+          - upgrade
       fail-fast: false
 
     env:
